@@ -444,4 +444,14 @@ mod tests {
 		let err = frame.to_apdu_bytes().expect_err("must reject oversize APDU");
 		assert!(matches!(err, Error::InvalidLength { .. }), "got: {err:?}");
 	}
+
+	#[test]
+	fn c_rd_na_1_sequence_frame_does_not_panic() {
+		// GHSA-qqp3-2pwj-j3v5: I-frame carrying C_RD_NA_1 with SQ=1.
+		let frame = [
+			0x68, 0x0D, 0x00, 0x00, 0x00, 0x00, 0x66, 0x81, 0x05, 0x00, 0x01, 0x00, 0x01, 0x00,
+			0x00,
+		];
+		assert!(Apdu::from_bytes(&frame).is_err());
+	}
 }

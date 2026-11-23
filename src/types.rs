@@ -48,6 +48,12 @@ pub enum ParseError {
 		#[snafu(implicit)]
 		context: Box<SpanTraceWrapper>,
 	},
+	#[snafu(display("Type {type_id:?} has no sequence (SQ=1) form"))]
+	InvalidSequenceForType {
+		type_id: crate::types_id::TypeId,
+		#[snafu(implicit)]
+		context: Box<SpanTraceWrapper>,
+	},
 	#[snafu(display("Failed to convert to sized slice"))]
 	SizedSlice {
 		source: std::array::TryFromSliceError,

@@ -10,10 +10,10 @@ use tracing::instrument;
 use super::{
 	CBoNa1, CBoTa1, CCdNa1, CCiNa1, CCsNa1, CIcNa1, CRdNa1, CRpNa1, CScNa1, CScTa1, CSeNa1, CSeNb1,
 	CSeNc1, CSeTa1, CSeTb1, CSeTc1, CTsNa1, CTsTa1, CdcNa1, CdcTa1, CrcNa1, CrcTa1, FromBytes,
-	GenericObject, MBoNa1, MBoTb1, MDpNa1, MDpTa1, MDpTb1, MEiNa1, MEpTa1, MEpTb1, MEpTc1, MEpTd1,
-	MEpTe1, MEpTf1, MItNa1, MItTb1, MMeNa1, MMeNb1, MMeNc1, MMeNd1, MMeTa1, MMeTb1, MMeTc1, MMeTd1,
-	MMeTe1, MMeTf1, MPsNa1, MSpNa1, MSpTa1, MSpTb1, MStNa1, MStTa1, MStTb1, NotEnoughBytes,
-	NotImplemented, PAcNa1, PMeNa1, PMeNb1, PMeNc1, ParseError, RawObject, ToBytes,
+	GenericObject, InvalidSequenceForType, MBoNa1, MBoTb1, MDpNa1, MDpTa1, MDpTb1, MEiNa1, MEpTa1,
+	MEpTb1, MEpTc1, MEpTd1, MEpTe1, MEpTf1, MItNa1, MItTb1, MMeNa1, MMeNb1, MMeNc1, MMeNd1, MMeTa1,
+	MMeTb1, MMeTc1, MMeTd1, MMeTe1, MMeTf1, MPsNa1, MSpNa1, MSpTa1, MSpTb1, MStNa1, MStTa1, MStTb1,
+	NotEnoughBytes, NotImplemented, PAcNa1, PMeNa1, PMeNb1, PMeNc1, ParseError, RawObject, ToBytes,
 };
 use crate::types_id::TypeId;
 
@@ -50,6 +50,12 @@ macro_rules! define_information_objects {
 					return Ok(vec![GenericObject { address, object }]);
 				}
 				let object_size = type_id.size();
+				// A zero-size type (C_RD_NA_1) has no SQ=1 form in the spec, and
+				// the sequence branch below would call `chunks_exact(0)`, which
+				// panics (GHSA-qqp3-2pwj-j3v5).
+				if sequence && object_size == 0 {
+					return InvalidSequenceForType { type_id }.fail();
+				}
 				tracing::trace!(
 					"Building information objects. Object size: {object_size}. Bytes: {:?}",
 					bytes

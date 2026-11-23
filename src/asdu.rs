@@ -218,4 +218,35 @@ mod tests {
 		let err = Asdu::parse(&input).expect_err("must reject extra-byte non-sequence ASDU");
 		assert!(matches!(err, AsduError::NumberOfObjects { .. }), "got: {err:?}");
 	}
+
+	/// `C_RD_NA_1` (type 102): SQ=1, N=1, COT=5, OA=0, CA=1, IOA=1.
+	const C_RD_NA_1_SEQ: [u8; 9] = [0x66, 0x81, 0x05, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00];
+
+	#[test]
+	fn c_rd_na_1_sequence_does_not_panic() {
+		let err = Asdu::parse(&C_RD_NA_1_SEQ).expect_err("must reject SQ=1 for C_RD_NA_1");
+		assert!(matches!(err, AsduError::InvalidInformationObject { .. }), "got: {err:?}");
+	}
+
+	#[test]
+	fn c_rd_na_1_sequence_many_objects_does_not_panic() {
+		let mut input = C_RD_NA_1_SEQ;
+		input[1] = 0x83; // SQ=1, N=3, still a 3-byte tail
+		let err = Asdu::parse(&input).expect_err("must reject SQ=1 for C_RD_NA_1");
+		assert!(matches!(err, AsduError::InvalidInformationObject { .. }), "got: {err:?}");
+	}
+
+	#[test]
+	fn c_rd_na_1_non_sequence_still_parses() {
+		let mut input = C_RD_NA_1_SEQ;
+		input[1] = 0x01; // SQ=0, N=1
+		let asdu = Asdu::parse(&input).expect("SQ=0 C_RD_NA_1 is valid");
+		match asdu.information_objects {
+			InformationObjects::CRdNa1(objs) => {
+				assert_eq!(objs.len(), 1);
+				assert_eq!(objs[0].address, 1);
+			}
+			other => panic!("unexpected objects: {other:?}"),
+		}
+	}
 }
