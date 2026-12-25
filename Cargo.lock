@@ -417,7 +417,7 @@ dependencies = [
 
 [[package]]
 name = "iec104"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "async-trait",
  "atomic_enum",
